@@ -4,7 +4,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "sonner";
 import Header from "@/components/header";
 import { ThemeProvider } from "@/components/theme-provider";
-import { dark } from "@clerk/themes";
+import { dark } from "@clerk/ui/themes";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -15,16 +15,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <ClerkProvider
-      appearance={{
-        baseTheme: dark,
-      }}
-    >
-      <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
         <head>
           <link rel="icon" href="/logo.png" sizes="any" />
         </head>
         <body className={`${inter.className}`}>
+          <ClerkProvider appearance={{ theme: dark }}>
           <ThemeProvider
             attribute="class"
             defaultTheme="dark"
@@ -41,8 +37,8 @@ export default function RootLayout({ children }) {
               </div>
             </footer>
           </ThemeProvider>
+          </ClerkProvider>
         </body>
-      </html>
-    </ClerkProvider>
+    </html>
   );
 }
