@@ -28,3 +28,6 @@ export default function NewCoverLetterPage() {
     </div>
   );
 }
+
+// Gemini calls can take 15-30s; raise the serverless time limit
+export const maxDuration = 60;

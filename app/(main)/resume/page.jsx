@@ -10,3 +10,6 @@ export default async function ResumePage() {
     </div>
   );
 }
+
+// Gemini calls can take 15-30s; raise the serverless time limit
+export const maxDuration = 60;
