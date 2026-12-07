@@ -4,6 +4,7 @@ import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { generateAIInsights } from "./dashboard";
+import { checkUser } from "@/lib/checkUser";
 
 export async function updateUser(data) {
   const { userId } = await auth();
@@ -16,6 +17,12 @@ export async function updateUser(data) {
   if (!user) throw new Error("User not found");
 
   try {
+    // Call the AI before opening the transaction so a slow response can't expire it
+    const existing = await db.industryInsight.findUnique({
+      where: { industry: data.industry },
+    });
+    const newInsights = existing ? null : await generateAIInsights(data.industry);
+
     // Start a transaction to handle both operations
     const result = await db.$transaction(
       async (tx) => {
@@ -28,12 +35,10 @@ export async function updateUser(data) {
 
         // If industry doesn't exist, create it with default values
         if (!industryInsight) {
-          const insights = await generateAIInsights(data.industry);
-
-          industryInsight = await db.industryInsight.create({
+          industryInsight = await tx.industryInsight.create({
             data: {
               industry: data.industry,
-              ...insights,
+              ...newInsights,
               nextUpdate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
             },
           });
@@ -71,9 +76,8 @@ export async function getUserOnboardingStatus() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
+  // Creates the row if the header hasn't yet (first visit after sign-up)
+  const user = await checkUser();
 
   if (!user) throw new Error("User not found");
 
